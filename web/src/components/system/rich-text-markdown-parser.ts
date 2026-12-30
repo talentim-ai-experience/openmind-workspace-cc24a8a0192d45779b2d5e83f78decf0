@@ -1,4 +1,5 @@
 import type { MarkdownBlock } from './rich-text.types';
+
 export function parseMarkdownBlocks(
   content: string | null | undefined,
 ): MarkdownBlock[] {
@@ -34,6 +35,12 @@ export function parseMarkdownBlocks(
 
     if (trimmed.startsWith('## ')) {
       blocks.push({ type: 'heading', text: trimmed.slice(3).trim() });
+      index += 1;
+      continue;
+    }
+
+    if (trimmed.startsWith('### ')) {
+      blocks.push({ type: 'subheading', text: trimmed.slice(4).trim() });
       index += 1;
       continue;
     }
@@ -102,6 +109,7 @@ function isParagraphLine(line: string) {
     Boolean(trimmed) &&
     !trimmed.startsWith('```') &&
     !trimmed.startsWith('## ') &&
+    !trimmed.startsWith('### ') &&
     !trimmed.startsWith('> ') &&
     !isDivider(trimmed) &&
     !isUnorderedListItem(trimmed) &&

@@ -33,3 +33,9 @@ export const Compact: Story = {
     variant: 'compact',
   },
 };
+
+export const LevelThreeSubheading: Story = {
+  args: {
+    content: '### Subheading with **bold** text\n\nText under the subheading.',
+  },
+};
