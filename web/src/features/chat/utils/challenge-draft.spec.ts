@@ -1,0 +1,47 @@
+import { MAX_MESSAGE_LENGTH } from '../constants/limits';
+import { buildChallengeDraft } from './challenge-draft';
+
+const PROMPT = 'What evidence supports this claim?';
+
+describe('buildChallengeDraft', () => {
+  it('quotes every line, including blank lines, before the prompt', () => {
+    expect(buildChallengeDraft('', 'First\n\nSecond\r\nThird\n')).toBe(
+      `> First\n> \n> Second\n> Third\n\n${PROMPT}`,
+    );
+  });
+
+  it('appends to existing text', () => {
+    expect(buildChallengeDraft('My thoughts\n', 'Claim')).toBe(
+      `My thoughts\n\n> Claim\n\n${PROMPT}`,
+    );
+  });
+
+  it('replaces a whitespace-only draft', () => {
+    expect(buildChallengeDraft('  \n', 'Claim')).toBe(`> Claim\n\n${PROMPT}`);
+  });
+
+  it('does not repeat the challenge already at the end of the draft', () => {
+    const draft = buildChallengeDraft('My thoughts', 'Claim');
+    expect(buildChallengeDraft(draft, 'Claim')).toBe(draft);
+  });
+
+  it('shortens long quotes to the message limit and stays stable', () => {
+    const text = 'a'.repeat(MAX_MESSAGE_LENGTH);
+    const draft = buildChallengeDraft('My thoughts', text);
+    expect(draft).toHaveLength(MAX_MESSAGE_LENGTH);
+    expect(draft.startsWith('My thoughts\n\n> aaa')).toBe(true);
+    expect(draft.endsWith(`a…\n\n${PROMPT}`)).toBe(true);
+    expect(buildChallengeDraft(draft, text)).toBe(draft);
+  });
+
+  it.each(['', 'a'])('never splits an emoji when shortening (%j)', (start) => {
+    const draft = buildChallengeDraft('', start + '🙂'.repeat(5000));
+    expect(draft.length).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);
+    expect(draft).toContain(`🙂…\n\n${PROMPT}`);
+  });
+
+  it('leaves the draft unchanged when no quote fits', () => {
+    const draft = 'a'.repeat(MAX_MESSAGE_LENGTH - 10);
+    expect(buildChallengeDraft(draft, 'Claim')).toBe(draft);
+  });
+});

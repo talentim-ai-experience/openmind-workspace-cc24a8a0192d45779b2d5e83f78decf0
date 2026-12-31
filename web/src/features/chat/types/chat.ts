@@ -1,3 +1,5 @@
+import type { RefObject } from 'react';
+
 export type ChatMessage = {
   id: string;
   role: 'user' | 'assistant';
@@ -11,6 +13,16 @@ export type ComposerProps = {
   draft: string;
   disabled: boolean;
   canSend?: boolean;
+  inputRef?: RefObject<HTMLTextAreaElement | null>;
   onChange: (value: string) => void;
   onSubmit: () => void;
+};
+export type ChallengeResponseButtonProps = {
+  disabled: boolean;
+  onChallenge: () => void;
+};
+export type AssistantMessageActionsProps = {
+  text: string;
+  challengeDisabled: boolean;
+  onChallenge: (messageText: string) => void;
 };
