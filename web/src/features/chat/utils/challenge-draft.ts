@@ -1,9 +1,9 @@
 import { CHAT_COPY as COPY } from '../constants/copy';
 import { MAX_MESSAGE_LENGTH } from '../constants/limits';
+import type { ChallengeDraft, ChatMessage } from '../types/chat';
 
 const SEPARATOR = '\n\n';
 const QUOTE_PREFIX = '> ';
-/** Distinct from a plain ellipsis, which replies can contain. */
 const SHORTENED_MARKER = COPY.challengeQuoteShortened;
 
 function quoteText(text: string) {
@@ -25,37 +25,59 @@ function fitQuote(quote: string, maxLength: number) {
   return `${shortened}${SHORTENED_MARKER}`;
 }
 
-/** Accepts the complete quote or a version shortened by `fitQuote`. */
-function isQuoteBlock(block: string, quote: string) {
-  if (block === quote) return true;
-  // Only quotes longer than the shortened block are ever shortened.
-  if (!block.endsWith(SHORTENED_MARKER) || quote.length <= block.length)
-    return false;
-  const shortened = block.slice(0, -SHORTENED_MARKER.length);
-  return shortened.length > QUOTE_PREFIX.length && quote.startsWith(shortened);
+/** Counts whole blocks only, so the tail of a longer quote is not a match. */
+function countChallenges(draft: string, quote: string) {
+  const challenge = `${SEPARATOR}${quote}${SEPARATOR}${COPY.challengePrompt}`;
+  return `${SEPARATOR}${draft}`.split(challenge).length - 1;
 }
 
-/** Quotes never contain the separator, so each one is a single block. */
-function hasChallenge(draft: string, quote: string) {
-  const blocks = draft.split(SEPARATOR).map((block) => block.trimStart());
-  return blocks.some(
-    (block, index) =>
-      isQuoteBlock(block, quote) &&
-      blocks[index + 1]?.startsWith(COPY.challengePrompt),
-  );
+/**
+ * Keeps the records whose quotes are still in the draft. When replies share a
+ * shortened quote and a copy was removed, the remaining owner is unknown, so
+ * all records for that quote are dropped.
+ */
+function keepActiveQuotes(
+  { draft, shortenedQuotes }: ChallengeDraft,
+  messages: ChatMessage[],
+) {
+  const quotes = shortenedQuotes.map(({ messageId, length }) => {
+    const message = messages.find(({ id }) => id === messageId);
+    if (!message) return null;
+    return `${quoteText(message.text).slice(0, length)}${SHORTENED_MARKER}`;
+  });
+  return shortenedQuotes.filter((_, index) => {
+    const quote = quotes[index];
+    if (quote === null) return false;
+    const owners = quotes.filter((other) => other === quote).length;
+    return countChallenges(draft, quote) >= owners;
+  });
 }
 
 /** Adds a quoted challenge to the draft, keeping the result within the message limit. */
-export function buildChallengeDraft(currentDraft: string, messageText: string) {
+export function buildChallengeDraft(
+  current: ChallengeDraft,
+  message: ChatMessage,
+  messages: ChatMessage[],
+): ChallengeDraft {
   const suffix = `${SEPARATOR}${COPY.challengePrompt}`;
-  const quote = quoteText(messageText);
-  const existing = currentDraft.trimEnd();
-  if (hasChallenge(existing, quote)) return currentDraft;
+  const quote = quoteText(message.text);
+  const existing = current.draft.trimEnd();
+  const shortenedQuotes = keepActiveQuotes(current, messages);
+  const isRepeat =
+    countChallenges(existing, quote) > 0 ||
+    shortenedQuotes.some(({ messageId }) => messageId === message.id);
+  if (isRepeat) return { draft: current.draft, shortenedQuotes };
 
   const prefix = existing ? `${existing}${SEPARATOR}` : '';
   const quoteSpace = MAX_MESSAGE_LENGTH - prefix.length - suffix.length;
   const fittedQuote = fitQuote(quote, quoteSpace);
-  if (fittedQuote === null) return currentDraft;
+  if (fittedQuote === null) return { draft: current.draft, shortenedQuotes };
 
-  return `${prefix}${fittedQuote}${suffix}`;
+  const draft = `${prefix}${fittedQuote}${suffix}`;
+  if (fittedQuote === quote) return { draft, shortenedQuotes };
+  const length = fittedQuote.length - SHORTENED_MARKER.length;
+  return {
+    draft,
+    shortenedQuotes: [...shortenedQuotes, { messageId: message.id, length }],
+  };
 }

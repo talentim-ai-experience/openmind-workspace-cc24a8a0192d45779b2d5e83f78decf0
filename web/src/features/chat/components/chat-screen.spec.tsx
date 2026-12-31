@@ -111,10 +111,10 @@ describe('ChatScreen clear confirmation', () => {
 describe('ChatScreen challenge action', () => {
   const challenge = '> Hi!\n> Welcome.\n\nWhat evidence supports this claim?';
 
-  function renderWithDraft(initialDraft: string) {
+  function renderWithDraft(initialDraft: string, messages = mockChat.messages) {
     vi.mocked(useConversation).mockImplementation(() => {
       const [draft, setDraft] = useState(initialDraft);
-      return { ...mockChat, draft, setDraft };
+      return { ...mockChat, messages, draft, setDraft };
     });
     render(<ChatScreen />);
     return screen.getByRole<HTMLTextAreaElement>('textbox');
@@ -146,6 +146,55 @@ describe('ChatScreen challenge action', () => {
     fireEvent.click(getChallengeButton());
 
     expect(composer.value).toBe(`My own thoughts\n\n${challenge}`);
+  });
+
+  it('tells replies with the same shortened quote apart', () => {
+    const sharedStart = 'a'.repeat(100);
+    const composer = renderWithDraft('x'.repeat(7900), [
+      { id: 'first', role: 'assistant', text: `${sharedStart} first` },
+      { id: 'second', role: 'assistant', text: `${sharedStart} second` },
+    ]);
+    const [first, second] = screen.getAllByRole('button', {
+      name: 'Challenge response',
+    });
+
+    fireEvent.click(first);
+    const shortened = composer.value.slice(7902);
+    expect(shortened).toContain('a… [quote shortened]\n\n');
+    fireEvent.change(composer, { target: { value: shortened } });
+
+    fireEvent.click(first);
+    expect(composer.value).toBe(shortened);
+
+    fireEvent.click(second);
+    expect(composer.value).toBe(
+      `${shortened}\n\n> ${sharedStart} second\n\nWhat evidence supports this claim?`,
+    );
+  });
+
+  it('adds a removed reply again when another reply left the same shortened quote', () => {
+    const sharedStart = 'a'.repeat(100);
+    const composer = renderWithDraft('x'.repeat(7900), [
+      { id: 'first', role: 'assistant', text: `${sharedStart} first` },
+      { id: 'second', role: 'assistant', text: `${sharedStart} second` },
+    ]);
+    const [first, second] = screen.getAllByRole('button', {
+      name: 'Challenge response',
+    });
+    const edit = (value: string) =>
+      fireEvent.change(composer, { target: { value } });
+
+    fireEvent.click(first);
+    const shortened = composer.value.slice(7902);
+    edit(`${'x'.repeat(7898 - shortened.length)}\n\n${shortened}`);
+    fireEvent.click(second);
+    expect(composer.value.slice(7902)).toBe(shortened);
+    edit(shortened);
+
+    fireEvent.click(first);
+    expect(composer.value).toBe(
+      `${shortened}\n\n> ${sharedStart} first\n\nWhat evidence supports this claim?`,
+    );
   });
 
   it('is offered only on assistant messages', () => {

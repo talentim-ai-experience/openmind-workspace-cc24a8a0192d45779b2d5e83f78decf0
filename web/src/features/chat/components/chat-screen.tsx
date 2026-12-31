@@ -16,10 +16,7 @@ export function ChatScreen() {
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
   const dialogRef = useArchiveThreadDialog(isConfirmingClear);
   const chat = useConversation();
-  const { composerRef, challenge } = useChallengeResponse(
-    chat.draft,
-    chat.setDraft,
-  );
+  const { composerRef, challenge } = useChallengeResponse(chat);
   const composerDisabled = chat.isPending || chat.sendError;
   const empty = chat.messages.length === 0;
   const handleClear = () => {
@@ -49,7 +46,7 @@ export function ChatScreen() {
       renderMessageActions={(message) =>
         message.role === 'assistant' && (
           <AssistantMessageActions
-            text={message.text}
+            message={message}
             challengeDisabled={composerDisabled}
             onChallenge={challenge}
           />

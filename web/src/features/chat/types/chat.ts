@@ -17,12 +17,23 @@ export type ComposerProps = {
   onChange: (value: string) => void;
   onSubmit: () => void;
 };
+/** Identifies a shortened quote without keeping any reply text. */
+export type ShortenedQuote = { messageId: string; length: number };
+export type ChallengeDraft = {
+  draft: string;
+  shortenedQuotes: ShortenedQuote[];
+};
+export type ChallengeSource = {
+  messages: ChatMessage[];
+  draft: string;
+  setDraft: (value: string) => void;
+};
 export type ChallengeResponseButtonProps = {
   disabled: boolean;
   onChallenge: () => void;
 };
 export type AssistantMessageActionsProps = {
-  text: string;
+  message: ChatMessage;
   challengeDisabled: boolean;
-  onChallenge: (messageText: string) => void;
+  onChallenge: (message: ChatMessage) => void;
 };

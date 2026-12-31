@@ -4,7 +4,7 @@ import { CopyMessageButton } from './copy-message-button';
 import { ResponseFeedback } from './response-feedback';
 
 export function AssistantMessageActions({
-  text,
+  message,
   challengeDisabled,
   onChallenge,
 }: AssistantMessageActionsProps) {
@@ -12,10 +12,10 @@ export function AssistantMessageActions({
     <div className="message-actions">
       <ChallengeResponseButton
         disabled={challengeDisabled}
-        onChallenge={() => onChallenge(text)}
+        onChallenge={() => onChallenge(message)}
       />
       <ResponseFeedback />
-      <CopyMessageButton text={text} />
+      <CopyMessageButton text={message.text} />
     </div>
   );
 }
