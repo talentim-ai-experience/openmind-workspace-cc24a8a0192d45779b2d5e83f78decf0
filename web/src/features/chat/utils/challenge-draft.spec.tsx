@@ -2,6 +2,7 @@ import { MAX_MESSAGE_LENGTH } from '../constants/limits';
 import { buildChallengeDraft } from './challenge-draft';
 
 const PROMPT = 'What evidence supports this claim?';
+const MARKER = '… [quote shortened]';
 
 describe('buildChallengeDraft', () => {
   it('quotes every line, including blank lines, before the prompt', () => {
@@ -44,7 +45,7 @@ describe('buildChallengeDraft', () => {
     const draft = buildChallengeDraft('My thoughts', text);
     expect(draft).toHaveLength(MAX_MESSAGE_LENGTH);
     expect(draft.startsWith('My thoughts\n\n> aaa')).toBe(true);
-    expect(draft.endsWith(`a…\n\n${PROMPT}`)).toBe(true);
+    expect(draft.endsWith(`a${MARKER}\n\n${PROMPT}`)).toBe(true);
     expect(buildChallengeDraft(draft, text)).toBe(draft);
   });
 
@@ -64,15 +65,22 @@ describe('buildChallengeDraft', () => {
     );
   });
 
+  it('adds a reply that continues another reply ending in an ellipsis', () => {
+    const draft = buildChallengeDraft('', 'Claim…');
+    expect(buildChallengeDraft(draft, 'Claim… with new evidence')).toBe(
+      `${draft}\n\n> Claim… with new evidence\n\n${PROMPT}`,
+    );
+  });
+
   it.each(['', 'a'])('never splits an emoji when shortening (%j)', (start) => {
     const draft = buildChallengeDraft('', start + '🙂'.repeat(5000));
     expect(draft.length).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);
-    expect(draft).toContain(`🙂…\n\n${PROMPT}`);
+    expect(draft).toContain(`🙂${MARKER}\n\n${PROMPT}`);
   });
 
   it('leaves the draft unchanged when only half an emoji would fit', () => {
-    const draft = 'x'.repeat(7958);
-    expect(buildChallengeDraft(draft, '🙂abc')).toBe(draft);
+    const draft = 'x'.repeat(7940);
+    expect(buildChallengeDraft(draft, `🙂${'a'.repeat(50)}`)).toBe(draft);
   });
 
   it('adds a complete short quote that exactly reaches the limit', () => {

@@ -3,7 +3,8 @@ import { MAX_MESSAGE_LENGTH } from '../constants/limits';
 
 const SEPARATOR = '\n\n';
 const QUOTE_PREFIX = '> ';
-const ELLIPSIS = '…';
+/** Distinct from a plain ellipsis, which replies can contain. */
+const SHORTENED_MARKER = COPY.challengeQuoteShortened;
 
 function quoteText(text: string) {
   return text
@@ -17,18 +18,20 @@ function quoteText(text: string) {
 function fitQuote(quote: string, maxLength: number) {
   if (quote.length <= maxLength) return quote;
   const shortened = quote
-    .slice(0, Math.max(0, maxLength - ELLIPSIS.length))
+    .slice(0, Math.max(0, maxLength - SHORTENED_MARKER.length))
     // Drop half of a surrogate pair left behind by the cut.
     .replace(/[\uD800-\uDBFF]$/, '');
   if (shortened.length <= QUOTE_PREFIX.length) return null;
-  return `${shortened}${ELLIPSIS}`;
+  return `${shortened}${SHORTENED_MARKER}`;
 }
 
 /** Accepts the complete quote or a version shortened by `fitQuote`. */
 function isQuoteBlock(block: string, quote: string) {
   if (block === quote) return true;
-  if (!block.endsWith(ELLIPSIS)) return false;
-  const shortened = block.slice(0, -ELLIPSIS.length);
+  // Only quotes longer than the shortened block are ever shortened.
+  if (!block.endsWith(SHORTENED_MARKER) || quote.length <= block.length)
+    return false;
+  const shortened = block.slice(0, -SHORTENED_MARKER.length);
   return shortened.length > QUOTE_PREFIX.length && quote.startsWith(shortened);
 }
 

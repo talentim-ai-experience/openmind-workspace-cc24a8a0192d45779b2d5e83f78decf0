@@ -26,6 +26,7 @@ export const CHAT_COPY = {
   unhelpfulResponse: 'Unhelpful response',
   challengeResponse: 'Challenge response',
   challengePrompt: 'What evidence supports this claim?',
+  challengeQuoteShortened: '… [quote shortened]',
   copyMessage: 'Copy response',
   messageCopied: 'Copied',
   copyFailed: 'Could not copy message. Please try again.',
