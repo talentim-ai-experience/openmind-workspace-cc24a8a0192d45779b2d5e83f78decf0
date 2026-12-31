@@ -24,12 +24,17 @@ function fitQuote(quote: string, maxLength: number) {
   return `${shortened}${ELLIPSIS}`;
 }
 
+/** Matches whole blocks only, so the tail of a longer quote is not a repeat. */
+function hasChallenge(draft: string, challenge: string) {
+  return `${SEPARATOR}${draft}`.includes(`${SEPARATOR}${challenge}`);
+}
+
 /** Adds a quoted challenge to the draft, keeping the result within the message limit. */
 export function buildChallengeDraft(currentDraft: string, messageText: string) {
   const suffix = `${SEPARATOR}${COPY.challengePrompt}`;
   const quote = quoteText(messageText);
   const existing = currentDraft.trimEnd();
-  if (existing.endsWith(`${quote}${suffix}`)) return currentDraft;
+  if (hasChallenge(existing, `${quote}${suffix}`)) return currentDraft;
 
   const prefix = existing ? `${existing}${SEPARATOR}` : '';
   const quoteSpace = MAX_MESSAGE_LENGTH - prefix.length - suffix.length;

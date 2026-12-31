@@ -25,6 +25,20 @@ describe('buildChallengeDraft', () => {
     expect(buildChallengeDraft(draft, 'Claim')).toBe(draft);
   });
 
+  it('does not repeat an earlier challenge followed by another one', () => {
+    const first = buildChallengeDraft('', 'Reply A');
+    const both = buildChallengeDraft(first, 'Reply B');
+    expect(both).toBe(`> Reply A\n\n${PROMPT}\n\n> Reply B\n\n${PROMPT}`);
+    expect(buildChallengeDraft(both, 'Reply A')).toBe(both);
+  });
+
+  it('adds a reply that only matches the last line of a quoted reply', () => {
+    const draft = buildChallengeDraft('', 'First\nClaim');
+    expect(buildChallengeDraft(draft, 'Claim')).toBe(
+      `${draft}\n\n> Claim\n\n${PROMPT}`,
+    );
+  });
+
   it('shortens long quotes to the message limit and stays stable', () => {
     const text = 'a'.repeat(MAX_MESSAGE_LENGTH);
     const draft = buildChallengeDraft('My thoughts', text);
