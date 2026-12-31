@@ -48,6 +48,22 @@ describe('buildChallengeDraft', () => {
     expect(buildChallengeDraft(draft, text)).toBe(draft);
   });
 
+  it('does not repeat a shortened challenge after earlier text is removed', () => {
+    const text = 'a'.repeat(MAX_MESSAGE_LENGTH);
+    const draft = buildChallengeDraft('x'.repeat(100), text);
+    const edited = draft.slice(102);
+    expect(edited.startsWith('> aaa')).toBe(true);
+    expect(buildChallengeDraft(edited, text)).toBe(edited);
+  });
+
+  it('adds a different reply after a shortened challenge', () => {
+    const text = 'a'.repeat(MAX_MESSAGE_LENGTH);
+    const edited = buildChallengeDraft('x'.repeat(100), text).slice(102);
+    expect(buildChallengeDraft(edited, 'Claim')).toBe(
+      `${edited}\n\n> Claim\n\n${PROMPT}`,
+    );
+  });
+
   it.each(['', 'a'])('never splits an emoji when shortening (%j)', (start) => {
     const draft = buildChallengeDraft('', start + '🙂'.repeat(5000));
     expect(draft.length).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);

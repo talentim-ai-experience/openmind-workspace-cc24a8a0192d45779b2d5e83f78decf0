@@ -24,9 +24,22 @@ function fitQuote(quote: string, maxLength: number) {
   return `${shortened}${ELLIPSIS}`;
 }
 
-/** Matches whole blocks only, so the tail of a longer quote is not a repeat. */
-function hasChallenge(draft: string, challenge: string) {
-  return `${SEPARATOR}${draft}`.includes(`${SEPARATOR}${challenge}`);
+/** Accepts the complete quote or a version shortened by `fitQuote`. */
+function isQuoteBlock(block: string, quote: string) {
+  if (block === quote) return true;
+  if (!block.endsWith(ELLIPSIS)) return false;
+  const shortened = block.slice(0, -ELLIPSIS.length);
+  return shortened.length > QUOTE_PREFIX.length && quote.startsWith(shortened);
+}
+
+/** Quotes never contain the separator, so each one is a single block. */
+function hasChallenge(draft: string, quote: string) {
+  const blocks = draft.split(SEPARATOR).map((block) => block.trimStart());
+  return blocks.some(
+    (block, index) =>
+      isQuoteBlock(block, quote) &&
+      blocks[index + 1]?.startsWith(COPY.challengePrompt),
+  );
 }
 
 /** Adds a quoted challenge to the draft, keeping the result within the message limit. */
@@ -34,7 +47,7 @@ export function buildChallengeDraft(currentDraft: string, messageText: string) {
   const suffix = `${SEPARATOR}${COPY.challengePrompt}`;
   const quote = quoteText(messageText);
   const existing = currentDraft.trimEnd();
-  if (hasChallenge(existing, `${quote}${suffix}`)) return currentDraft;
+  if (hasChallenge(existing, quote)) return currentDraft;
 
   const prefix = existing ? `${existing}${SEPARATOR}` : '';
   const quoteSpace = MAX_MESSAGE_LENGTH - prefix.length - suffix.length;
