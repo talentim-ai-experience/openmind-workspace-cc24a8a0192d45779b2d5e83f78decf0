@@ -4,7 +4,6 @@ import { MAX_MESSAGE_LENGTH } from '../constants/limits';
 const SEPARATOR = '\n\n';
 const QUOTE_PREFIX = '> ';
 const ELLIPSIS = '…';
-const MIN_QUOTE_LENGTH = QUOTE_PREFIX.length + 1 + ELLIPSIS.length;
 
 function quoteText(text: string) {
   return text
@@ -14,12 +13,14 @@ function quoteText(text: string) {
     .join('\n');
 }
 
-function shortenQuote(quote: string, maxLength: number) {
+/** Returns null when no complete reply character fits. */
+function fitQuote(quote: string, maxLength: number) {
   if (quote.length <= maxLength) return quote;
   const shortened = quote
-    .slice(0, maxLength - ELLIPSIS.length)
+    .slice(0, Math.max(0, maxLength - ELLIPSIS.length))
     // Drop half of a surrogate pair left behind by the cut.
     .replace(/[\uD800-\uDBFF]$/, '');
+  if (shortened.length <= QUOTE_PREFIX.length) return null;
   return `${shortened}${ELLIPSIS}`;
 }
 
@@ -32,7 +33,8 @@ export function buildChallengeDraft(currentDraft: string, messageText: string) {
 
   const prefix = existing ? `${existing}${SEPARATOR}` : '';
   const quoteSpace = MAX_MESSAGE_LENGTH - prefix.length - suffix.length;
-  if (quoteSpace < MIN_QUOTE_LENGTH) return currentDraft;
+  const fittedQuote = fitQuote(quote, quoteSpace);
+  if (fittedQuote === null) return currentDraft;
 
-  return `${prefix}${shortenQuote(quote, quoteSpace)}${suffix}`;
+  return `${prefix}${fittedQuote}${suffix}`;
 }

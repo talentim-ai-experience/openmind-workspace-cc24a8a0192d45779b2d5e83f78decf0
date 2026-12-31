@@ -40,6 +40,18 @@ describe('buildChallengeDraft', () => {
     expect(draft).toContain(`🙂…\n\n${PROMPT}`);
   });
 
+  it('leaves the draft unchanged when only half an emoji would fit', () => {
+    const draft = 'x'.repeat(7958);
+    expect(buildChallengeDraft(draft, '🙂abc')).toBe(draft);
+  });
+
+  it('adds a complete short quote that exactly reaches the limit', () => {
+    const draft = 'x'.repeat(7959);
+    const result = buildChallengeDraft(draft, 'a');
+    expect(result).toBe(`${draft}\n\n> a\n\n${PROMPT}`);
+    expect(result).toHaveLength(MAX_MESSAGE_LENGTH);
+  });
+
   it('leaves the draft unchanged when no quote fits', () => {
     const draft = 'a'.repeat(MAX_MESSAGE_LENGTH - 10);
     expect(buildChallengeDraft(draft, 'Claim')).toBe(draft);
